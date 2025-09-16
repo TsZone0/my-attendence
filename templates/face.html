@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Attendance Panel</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: linear-gradient(135deg, #ff9a9e, #fad0c4); height: 100vh;
+           display: flex; justify-content: center; align-items: center; font-family: 'Inter', sans-serif; }
+    .container-wrapper { width: 90%; max-width: 600px; background: white; padding: 2rem; border-radius: 20px;
+                         box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    #reader { width: 100%; border: 2px solid #ddd; border-radius: 10px; }
+    .punch-button { padding: 10px 20px; border-radius: 10px; border: none; font-weight: bold; cursor: pointer; }
+    .punch-in { background: #ff8c42; color: #fff; }
+    .punch-out { background: #2c3e50; color: #fff; }
+    .punch-face { background: #4CAF50; color: #fff; }
+  </style>
+</head>
+<body>
+<div class="container-wrapper">
+  <div class="d-flex justify-content-between mb-3">
+    <h2 id="attendance-title">QR Attendance</h2>
+    <button id="toggleModeBtn" class="punch-button punch-face">
+      <i class="fas fa-face-smile"></i> Face Attendance
+    </button>
+  </div>
+
+  <div class="mb-3 text-center fw-bold" id="current-time"></div>
+
+  <!-- QR Mode -->
+  <div id="qr-container">
+    <div id="reader"></div>
+    <div class="d-flex gap-2 mt-3">
+      <button id="punchInBtn" class="punch-button punch-in flex-fill">Punch In</button>
+      <button id="punchOutBtn" class="punch-button punch-out flex-fill">Punch Out</button>
+    </div>
+  </div>
+
+  <!-- Face Mode -->
+  <div id="face-container" style="display:none;">
+    <video id="face-video" autoplay playsinline style="width:100%; max-width:300px; border-radius:10px;"></video>
+    <p id="face-status-message" class="mt-2">Ready for Face Scan</p>
+    <p id="roll-number-display" class="fw-bold"></p>
+    <div class="d-flex gap-2 mt-3">
+      <button id="punchFaceInBtn" class="punch-button punch-in flex-fill">Punch In</button>
+      <button id="punchFaceOutBtn" class="punch-button punch-out flex-fill">Punch Out</button>
+    </div>
+  </div>
+
+  <div class="alert alert-info mt-3" id="status-message">Ready to scan QR Code...</div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.4/dist/html5-qrcode.min.js"></script>
+<script type="module">
+const MOCK_STUDENTS = { "student123": "Rohit Sharma", "student456": "Priya Patel", "student789": "Rahul Kumar" };
+
+const dom = {
+  toggleModeBtn: document.getElementById("toggleModeBtn"),
+  attendanceTitle: document.getElementById("attendance-title"),
+  statusMessage: document.getElementById("status-message"),
+  currentTime: document.getElementById("current-time"),
+  qrContainer: document.getElementById("qr-container"),
+  faceContainer: document.getElementById("face-container"),
+  faceVideo: document.getElementById("face-video"),
+  faceStatusMessage: document.getElementById("face-status-message"),
+  rollNumberDisplay: document.getElementById("roll-number-display"),
+  punchFaceInBtn: document.getElementById("punchFaceInBtn"),
+  punchFaceOutBtn: document.getElementById("punchFaceOutBtn")
+};
+
+let isQrMode = true;
+
+// Clock
+setInterval(() => { dom.currentTime.innerText = new Date().toLocaleString(); }, 1000);
+
+// Toggle mode
+dom.toggleModeBtn.addEventListener("click", () => {
+  isQrMode = !isQrMode;
+  if(isQrMode){
+    dom.attendanceTitle.innerText = "QR Attendance";
+    dom.qrContainer.style.display = "block";
+    dom.faceContainer.style.display = "none";
+  } else {
+    dom.attendanceTitle.innerText = "Face Attendance";
+    dom.qrContainer.style.display = "none";
+    dom.faceContainer.style.display = "block";
+    startFaceScanner();
+  }
+});
+
+// --- API Call ---
+async function storeAttendance(data){
+  const res = await fetch("/api/attendance", {
+    method:"POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(data)
+  });
+  return res.json();
+}
+
+// --- QR Scanner ---
+let html5QrCode = new Html5Qrcode("reader");
+html5QrCode.start({ facingMode:"environment" }, { fps:10, qrbox:{ width:250, height:250 }},
+  async (decodedText)=>{
+    if(MOCK_STUDENTS[decodedText]){
+      let studentName = MOCK_STUDENTS[decodedText];
+      let attendanceData = { studentId: decodedText, studentName, timestamp: new Date().toISOString(), type:"punchIn" };
+      let result = await storeAttendance(attendanceData);
+      dom.statusMessage.innerText = result.success ? `Punch In: ${studentName}` : "Error storing attendance";
+    } else {
+      dom.statusMessage.innerText = "Invalid QR Code";
+    }
+  },
+  (err)=>{}
+);
+
+// --- Face Scanner (Simulated) ---
+let faceStream = null;
+async function startFaceScanner(){
+  if(faceStream) return;
+  try{
+    faceStream = await navigator.mediaDevices.getUserMedia({video:true});
+    dom.faceVideo.srcObject = faceStream;
+  }catch(e){
+    dom.faceStatusMessage.innerText = "Camera error!";
+  }
+}
+async function punchByFace(type){
+  let recognizedId = "student123"; // Simulated
+  let studentName = MOCK_STUDENTS[recognizedId];
+  dom.rollNumberDisplay.innerText = `Roll No: ${recognizedId}`;
+  let data = { studentId: recognizedId, studentName, timestamp:new Date().toISOString(), type };
+  let result = await storeAttendance(data);
+  dom.faceStatusMessage.innerText = result.success ? `Punch ${type} Success` : "Error storing";
+}
+dom.punchFaceInBtn.addEventListener("click", ()=>punchByFace("punchIn"));
+dom.punchFaceOutBtn.addEventListener("click", ()=>punchByFace("punchOut"));
+</script>
+</body>
+</html>

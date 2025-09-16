@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font "Inter" -->
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .dark .bg-gradient-to-br.from-blue-50.to-indigo-100 {
+      background-image: linear-gradient(to bottom right, #1f2937, #000000);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 transition-colors duration-500">
+
+  <div class="min-h-screen flex items-center justify-center p-4 md:p-6 bg-slate-950">
+    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-8 w-full max-w-sm transform transition-all duration-300 hover:scale-105">
+      <div class="flex justify-end mb-4">
+        <!-- Dark mode toggle removed -->
+      </div>
+      
+      <div class="text-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-50">Welcome Back</h1>
+        <p class="text-gray-600 dark:text-gray-400 mt-2">Sign in to your account</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Email Address</label>
+          <input type="email" id="email" name="email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white p-3">
+        </div>
+        <div>
+          <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
+          <input type="password" id="password" name="password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white p-3">
+        </div>
+        <button type="submit" class="w-full inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-11 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg hover:from-purple-700 hover:to-indigo-700">
+          Login
+        </button>
+      </form>
+      
+      <p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
+        Don't have an account? 
+        <a href="#" class="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300">Sign Up</a>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Form submission
+      const loginForm = document.getElementById('loginForm');
+      loginForm.onsubmit = (event) => {
+        event.preventDefault();
+        const formData = new FormData(event.target);
+        const data = Object.fromEntries(formData.entries());
+        console.log('Login attempt with:', data);
+        alert('Login form submitted!'); 
+        // Real-world logic would go here, like sending data to a server
+      };
+    });
+  </script>
+
+</body>
+</html>

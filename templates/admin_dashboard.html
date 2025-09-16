@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head><title>Admin Dashboard</title></head>
+<body>
+  <h2>All Attendance Records</h2>
+  <a href="/logout">Logout</a>
+  <table border="1">
+    <tr><th>Name</th><th>Date</th><th>Time In</th><th>Time Out</th></tr>
+    {% for r in records %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td>{{ r.date }}</td>
+        <td>{{ r.time_in }}</td>
+        <td>{{ r.time_out }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

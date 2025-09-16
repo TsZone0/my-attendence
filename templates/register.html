@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register/Login - Attendance</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+body {
+    background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Inter', sans-serif;
+}
+
+.container-wrapper {
+    display: flex;
+    width: 90%;
+    max-width: 900px;
+    position: relative;
+    overflow: hidden;
+    height: 600px; /* Set a fixed height for the container */
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.container-custom {
+    display: flex;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200%; /* Double the width to hold both forms side by side */
+    height: 100%;
+    transition: transform 0.5s ease-in-out;
+}
+
+.container-custom.slide-left {
+    transform: translateX(-50%);
+}
+
+.form-panel {
+    background-color: #f7f7f7;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.left-panel {
+    background: linear-gradient(135deg, #ff8c42, #ffb366);
+    color: white;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    flex: 1;
+}
+
+.left-panel .logo {
+    font-size: 4rem;
+    line-height: 1;
+    margin-bottom: 20px;
+}
+
+.left-panel h3 {
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.right-panel {
+    padding: 40px;
+    flex: 1.5;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.form-control {
+    border-radius: 10px;
+    background-color: #f0f0f0;
+    border: none;
+    padding: 12px 15px;
+    margin-bottom: 15px;
+}
+
+.btn-primary {
+    background-color: #ff8c42;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-weight: bold;
+    transition: background-color 0.3s ease;
+}
+
+.btn-primary:hover {
+    background-color: #e6733a;
+}
+
+.popup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(5px);
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+    z-index: 1000;
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #fff;
+    border: 1px solid rgba(0, 255, 255, 0.3);
+}
+
+.alert {
+    border-radius: 10px;
+    text-align: center;
+}
+
+.form-toggle-link {
+    cursor: pointer;
+    color: #ff8c42;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.form-toggle-link:hover {
+    color: #e6733a;
+}
+</style>
+</head>
+<body>
+<div class="container-wrapper">
+    <div class="container-custom" id="formContainer">
+        <!-- Registration Panel -->
+        <div class="left-panel">
+            <div class="logo">
+                <i class="fa-solid fa-caret-down fa-rotate-180"></i>
+            </div>
+            <h3>Join Us</h3>
+            <p class="text-center mt-3">Subscribe Easy Tutorials YouTube Channel to watch more videos</p>
+        </div>
+        <div class="right-panel form-panel">
+            <h3 class="text-center mb-4">Register Here</h3>
+            <div id="status-message-register" class="alert d-none"></div>
+            <form id="registerForm">
+                <div class="mb-3">
+                    <input type="text" name="name" class="form-control" placeholder="Name" required>
+                </div>
+                <div class="mb-3">
+                    <input type="text" name="roll_number" class="form-control" placeholder="Roll Number" required>
+                </div>
+                <div class="mb-3">
+                    <input type="tel" name="phone_number" class="form-control" placeholder="Phone Number" required>
+                </div>
+                <div class="mb-3">
+                    <input type="email" name="email" class="form-control" placeholder="Email" required>
+                </div>
+                <div class="mb-3">
+                    <input type="password" name="password" class="form-control" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mb-3">Register</button>
+                <p class="mt-2 text-center">Already have an account? <span class="form-toggle-link" data-target="login">Login</span></p>
+            </form>
+        </div>
+
+        <!-- Login Panel -->
+        <div class="left-panel">
+            <div class="logo">
+                <i class="fa-solid fa-caret-down fa-rotate-180"></i>
+            </div>
+            <h3>Welcome Back</h3>
+            <p class="text-center mt-3">Log in to track your attendance!</p>
+        </div>
+        <div class="right-panel form-panel">
+            <h3 class="text-center mb-4">Login Here</h3>
+            <div id="status-message-login" class="alert d-none"></div>
+            <form id="loginForm">
+                <div class="mb-3">
+                    <input type="email" name="email" class="form-control" placeholder="Email" required>
+                </div>
+                <div class="mb-3">
+                    <input type="password" name="password" class="form-control" placeholder="Password" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mb-3">Login</button>
+                <p class="mt-2 text-center">Don't have an account? <span class="form-toggle-link" data-target="register">Register</span></p>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const formContainer = document.getElementById("formContainer");
+const registerForm = document.getElementById("registerForm");
+const loginForm = document.getElementById("loginForm");
+const registerStatusMessage = document.getElementById("status-message-register");
+const loginStatusMessage = document.getElementById("status-message-login");
+const toggleLinks = document.querySelectorAll('.form-toggle-link');
+
+// Handle form sliding animation
+toggleLinks.forEach(link => {
+    link.addEventListener('click', () => {
+        if (link.dataset.target === 'login') {
+            formContainer.classList.add('slide-left');
+        } else {
+            formContainer.classList.remove('slide-left');
+        }
+    });
+});
+
+// This function shows a pop-up on successful registration/login
+function showSuccessPopup(message) {
+    const popup = document.createElement('div');
+    popup.className = 'popup';
+    popup.innerText = message;
+    document.body.appendChild(popup);
+
+    setTimeout(() => {
+        popup.remove();
+    }, 2000);
+}
+
+// Handle Register Form Submission
+registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // Collect all form data
+    const formData = {
+        name: registerForm.name.value,
+        roll_number: registerForm.roll_number.value,
+        phone_number: registerForm.phone_number.value,
+        email: registerForm.email.value,
+        password: registerForm.password.value
+    };
+
+    // This is the placeholder URL for your server-side script.
+    // Replace this with the actual URL of your backend (e.g., register.php or /api/register)
+    const serverUrl = 'http://localhost:3000/register'; 
+
+    try {
+        // Send the form data to the server using a POST request
+        const response = await fetch(serverUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData),
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            // If the server responds with a success status
+            showSuccessPopup('Registration successful!');
+            registerForm.reset(); // Reset the form fields on success
+        } else {
+            // If the server responds with an error
+            showMessage(registerStatusMessage, result.message || 'Registration failed. Please try again.', 'danger');
+        }
+
+    } catch (error) {
+        // Handle network errors or other issues
+        console.error('Error during registration:', error);
+        showMessage(registerStatusMessage, 'Registration failed due to a network error.', 'danger');
+    }
+});
+
+// Handle Login Form Submission
+loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // Collect login form data
+    const formData = {
+        email: loginForm.email.value,
+        password: loginForm.password.value
+    };
+
+    // This is the placeholder URL for your login server endpoint.
+    const serverUrl = 'http://localhost:3000/login';
+
+    try {
+        const response = await fetch(serverUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(formData),
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            // If login is successful, you might get a token or user info back
+            showSuccessPopup('Login successful!');
+            // You would handle the successful login here, e.g., redirect to another page
+            // window.location.href = '/dashboard.html';
+        } else {
+            showMessage(loginStatusMessage, result.message || 'Login failed. Invalid email or password.', 'danger');
+        }
+
+    } catch (error) {
+        console.error('Error during login:', error);
+        showMessage(loginStatusMessage, 'Login failed due to a network error.', 'danger');
+    }
+});
+
+// This function is for showing messages to the user
+function showMessage(element, message, category) {
+    element.innerText = message;
+    element.className = `alert alert-${category}`;
+    element.classList.remove('d-none');
+}
+
+</script>
+</body>
+</html>

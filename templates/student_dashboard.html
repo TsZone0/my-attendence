@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Dashboard</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- jsPDF for PDF generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Font "Inter" -->
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .dark .bg-gradient-to-br.from-blue-50.to-indigo-100 {
+      background-image: linear-gradient(to bottom right, #1f2937, #000000);
+    }
+    .sun-icon, .moon-icon {
+      transition: transform 0.5s ease-in-out;
+    }
+    .dark .sun-icon {
+      transform: rotate(90deg);
+    }
+    .dark .moon-icon {
+      transform: rotate(0deg);
+    }
+    :not(.dark) .sun-icon {
+      transform: rotate(0deg);
+    }
+    :not(.dark) .moon-icon {
+      transform: rotate(90deg);
+    }
+  </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 transition-colors duration-500">
+
+  <div id="root" class="min-h-screen p-4 md:p-6 text-gray-800 dark:text-gray-200">
+    <!-- Content will be rendered here by JavaScript -->
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Data state
+      let currentDate = new Date();
+      let attendanceStats = {
+        present: 85,
+        absent: 6,
+        late: 4,
+        totalClasses: 95
+      };
+      let calendarData = [
+        { date: "2024-01-15", status: "present" },
+        { date: "2024-01-16", status: "present" },
+        { date: "2024-01-17", status: "absent" },
+        { date: "2024-01-18", status: "holiday" },
+        { date: "2024-01-19", status: "present" },
+        { date: "2024-01-20", status: "holiday" },
+        { date: "2024-01-21", status: "holiday" },
+        { date: "2024-01-22", status: "present" },
+        { date: "2024-01-23", status: "late" },
+        { date: "2024-01-24", status: "present" },
+        { date: "2024-01-25", status: "absent" },
+        { date: "2024-01-26", status: "holiday" },
+        { date: "2024-01-27", status: "holiday" },
+        { date: "2024-01-28", status: "holiday" },
+        { date: "2024-01-29", status: "present" }
+      ];
+      let darkMode = false;
+      let currentPage = 'dashboard';
+      let calendarYear = new Date().getFullYear();
+      let calendarMonth = new Date().getMonth();
+
+      const studentName = 'Shivam kumar';
+      const studentRollNo = '0191CS241251';
+      const recentActivity = [
+        { text: 'Marked present for Mathematics', time: 'Today at 08:15 AM' },
+        { text: 'Marked late for Physics', time: 'Yesterday at 10:12 AM' },
+        { text: 'Marked present for Computer Science', time: 'Yesterday at 12:45 PM' },
+      ];
+
+      // Utility functions
+      const formatDate = (date) => {
+        return date.toLocaleDateString('en-US', {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      };
+
+      const formatTime = (date) => {
+        return date.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      };
+
+      // Calendar-specific data and functions
+      const getMonthName = (month) => {
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        return months[month];
+      };
+
+      // Placeholder for holiday data (can be expanded)
+      const holidays = [
+        "2024-01-18", "2024-01-20", "2024-01-21", "2024-01-26", "2024-01-27", "2024-01-28",
+        "2024-02-14", "2024-03-25", "2024-04-10", "2024-05-01", "2024-06-16",
+        "2024-07-20", "2024-08-15", "2024-09-07", "2024-10-02", "2024-11-12", "2024-12-25",
+        "2020-01-01", "2021-01-26", "2022-08-15", "2023-10-02", "2025-12-25"
+      ];
+
+      const renderDashboard = (container) => {
+        container.innerHTML = `
+          <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <header class="mb-8">
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div>
+                  <div class="flex items-center">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-50">Student Dashboard</h1>
+                    <span class="ml-3 text-2xl" role="img" aria-label="student emoji">👨‍🎓</span>
+                  </div>
+                  <p class="text-gray-600 dark:text-gray-400 mt-1">
+                    ${formatDate(currentDate)} • ${formatTime(currentDate)}
+                  </p>
+                  <p id="studentInfo" class="text-sm text-blue-600 dark:text-blue-400 font-medium mt-2">
+                    Name: ${studentName} • Roll No: ${studentRollNo}
+                  </p>
+                </div>
+                <div class="mt-4 md:mt-0 flex items-center space-x-2">
+                  <button id="darkModeToggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" aria-label="Toggle dark mode">
+                    <div class="relative w-6 h-6">
+                      <!-- Sun icon -->
+                      <svg class="h-6 w-6 text-yellow-500 sun-icon absolute inset-0 transition-transform duration-500 ease-in-out" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                      </svg>
+                      <!-- Moon icon -->
+                      <svg class="h-6 w-6 text-purple-600 moon-icon absolute inset-0 transition-transform duration-500 ease-in-out" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.393A4.5 4.5 0 0118.973 7.828c-.287.03-.578.044-.871.044s-.585-.015-.87-.044m2.801 7.565c-1.348-.125-2.614-.783-3.606-1.776a7.5 7.5 0 01-1.776-3.606m6.746 5.382c-1.42.13-2.859-.444-3.92-1.505a8.966 8.966 0 01-1.505-3.92m-5.871-3.649A14.25 14.25 0 001.252 14.23c-.125 1.348-.125 2.706 0 4.054a15.228 15.228 0 004.148 5.76c.712.56 1.507.97 2.348 1.229a17.2 17.2 0 002.502.261l.07-.001.071.001c.84.004 1.636-.217 2.348-.48a15.228 15.228 0 004.148-5.76c.125-1.348.125-2.706 0-4.054a14.25 14.25 0 00-3.649-5.871z" />
+                      </svg>
+                    </div>
+                  </button>
+                  <button class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 bg-red-500 text-white shadow-sm hover:bg-red-600">Logout </button>
+                </div>
+              </div>
+            </header>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+              <!-- Present Card -->
+              <div class="rounded-lg border bg-gradient-to-r from-blue-500 to-indigo-500 text-white shadow-sm p-6">
+                <p class="text-blue-100">Present</p>
+                <h3 class="text-3xl font-semibold leading-none tracking-tight">${attendanceStats.present}</h3>
+                <p class="text-blue-100 mt-2">Classes attended</p>
+              </div>
+              <!-- Absent Card -->
+              <div class="rounded-lg border bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm p-6">
+                <p class="text-rose-100">Total Absent</p>
+                <h3 class="text-3xl font-semibold leading-none tracking-tight">${attendanceStats.absent}</h3>
+                <p class="text-rose-100 mt-2">Total absent dates</p>
+              </div>
+              <!-- Attendance % Card -->
+              <div class="rounded-lg border bg-gradient-to-r from-green-500 to-teal-500 text-white shadow-sm p-6">
+                <p class="text-green-100">Attendance %</p>
+                <h3 class="text-3xl font-semibold leading-none tracking-tight">${Math.round((attendanceStats.present / attendanceStats.totalClasses) * 100)}%</h3>
+                <p class="text-green-100 mt-2 text-sm">${attendanceStats.present} Present • ${attendanceStats.absent} Absent</p>
+              </div>
+              <!-- Total Classes Card -->
+              <div class="rounded-lg border bg-gradient-to-r from-slate-500 to-gray-500 text-white shadow-sm p-6">
+                <p class="text-slate-100">Total Classes</p>
+                <h3 class="text-3xl font-semibold leading-none tracking-tight">${attendanceStats.totalClasses}</h3>
+                <p class="text-slate-100 mt-2">Total classes attended and missed</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <!-- Attendance Calendar -->
+              <div class="lg:col-span-2 rounded-lg border bg-white dark:bg-gray-800 shadow-sm">
+                <div class="p-6">
+                  <h3 class="text-2xl font-semibold leading-none tracking-tight">Attendance Calendar</h3>
+                  <p class="text-sm text-gray-600 dark:text-gray-400">Monthly attendance overview with color coding</p>
+                </div>
+                <div class="p-6 pt-0">
+                  <div class="grid grid-cols-7 gap-2">
+                    <!-- Calendar headers -->
+                    ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => `<div class="text-center text-sm font-medium text-gray-600 dark:text-gray-400 py-2">${day}</div>`).join('')}
+                    <!-- Calendar dates -->
+                    ${calendarData.map(day => {
+                      const date = new Date(day.date);
+                      const dayNumber = date.getDate();
+                      let bgColor = "bg-gray-200 dark:bg-gray-700";
+                      let borderColor = "border-transparent";
+
+                      if (day.status === "present") {
+                        bgColor = "bg-green-100 dark:bg-green-800";
+                        borderColor = "border-green-400 dark:border-green-600";
+                      } else if (day.status === "absent") {
+                        bgColor = "bg-red-100 dark:bg-red-800";
+                        borderColor = "border-red-400 dark:border-red-600";
+                      } else if (day.status === "holiday") {
+                        bgColor = "bg-yellow-100 dark:bg-yellow-800";
+                        borderColor = "border-yellow-400 dark:border-yellow-600";
+                      } else if (day.status === "late") {
+                        bgColor = "bg-amber-100 dark:bg-amber-800";
+                        borderColor = "border-amber-400 dark:border-amber-600";
+                      }
+
+                      return `<div class="h-12 rounded-lg border-2 ${borderColor} ${bgColor} flex items-center justify-center text-sm font-medium text-gray-800 dark:text-gray-200">${dayNumber}</div>`;
+                    }).join('')}
+                  </div>
+                  <!-- Legend -->
+                  <div class="mt-4 flex flex-wrap gap-4">
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-green-100 border-2 border-green-400 rounded mr-2 dark:bg-green-800 dark:border-green-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Present</span>
+                    </div>
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-red-100 border-2 border-red-400 rounded mr-2 dark:bg-red-800 dark:border-red-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Absent</span>
+                    </div>
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-yellow-100 border-2 border-yellow-400 rounded mr-2 dark:bg-yellow-800 dark:border-yellow-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Holiday</span>
+                    </div>
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-amber-100 border-2 border-amber-400 rounded mr-2 dark:bg-amber-800 dark:border-amber-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Late</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Actions -->
+              <div>
+                <div class="rounded-lg border bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-sm p-6">
+                  <h3 class="text-2xl font-semibold leading-none tracking-tight text-white">Quick Actions</h3>
+                  <div class="space-y-3 mt-4">
+                    <button id="downloadReportButton" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 w-full bg-white text-purple-700 hover:bg-purple-100 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+                      Download Report
+                    </button>
+                    <button id="contactTgButton" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 w-full bg-white text-purple-700 hover:bg-purple-100 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+                      Contact TG
+                    </button>
+                    <button id="viewCalendarButton" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 w-full bg-white text-purple-700 hover:bg-purple-100 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700">
+                      View Calendar
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="mt-6 rounded-lg border bg-white dark:bg-gray-800 shadow-sm">
+              <div class="p-6">
+                <h3 class="text-2xl font-semibold leading-none tracking-tight">Recent Activity</h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400">Your latest attendance records</p>
+              </div>
+              <div id="recentActivityList" class="p-6 pt-0">
+                <div class="space-y-4">
+                  ${recentActivity.map(activity => `
+                    <div class="flex items-center p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                      <div class="w-2 h-2 ${activity.text.includes('present') ? 'bg-green-500' : 'bg-amber-500'} rounded-full mr-3"></div>
+                      <div class="flex-1">
+                        <p class="text-sm">${activity.text}</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">${activity.time}</p>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const renderContactPage = (container) => {
+        container.innerHTML = `
+          <div class="max-w-xl mx-auto mt-10">
+            <div class="rounded-lg border bg-white dark:bg-gray-800 shadow-xl p-8">
+              <h2 class="text-2xl font-bold mb-2">Contact TG</h2>
+              <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">Fill out the form below to submit your query.</p>
+              <form id="contactForm" class="space-y-4">
+                <div>
+                  <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
+                  <input type="text" id="name" name="name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white p-2">
+                </div>
+                <div>
+                  <label for="rollNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Roll Number</label>
+                  <input type="text" id="rollNumber" name="rollNumber" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white p-2">
+                </div>
+                <div>
+                  <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
+                  <input type="email" id="email" name="email" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white p-2">
+                </div>
+                <div>
+                  <label for="message" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Message</label>
+                  <textarea id="message" name="message" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white p-2"></textarea>
+                </div>
+                <button type="submit" class="w-full inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 bg-purple-500 text-white shadow-sm hover:bg-purple-600 dark:bg-purple-700 dark:hover:bg-purple-800">
+                  Submit
+                </button>
+              </form>
+              <button id="goBackButton" class="mt-4 w-full inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
+                Go Back
+              </button>
+            </div>
+          </div>
+        `;
+      };
+      
+      const renderCalendarPage = (container) => {
+          const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+          const firstDayIndex = new Date(calendarYear, calendarMonth, 1).getDay();
+          let calendarDaysHtml = Array.from({ length: firstDayIndex }, (_, i) => `<div class="p-2"></div>`).join('');
+          
+          for (let i = 1; i <= daysInMonth; i++) {
+              const dateString = `${calendarYear}-${(calendarMonth + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
+              let bgColor = "bg-gray-200 dark:bg-gray-700";
+              let borderColor = "border-transparent";
+              let textColor = "text-gray-800 dark:text-gray-200";
+
+              if (holidays.includes(dateString)) {
+                bgColor = "bg-yellow-100 dark:bg-yellow-800";
+                borderColor = "border-yellow-400 dark:border-yellow-600";
+              }
+              
+              const dayHtml = `
+                  <div class="h-12 rounded-lg border-2 ${borderColor} ${bgColor} flex items-center justify-center text-sm font-medium ${textColor}">
+                      ${i}
+                  </div>
+              `;
+              calendarDaysHtml += dayHtml;
+          }
+
+          container.innerHTML = `
+            <div class="max-w-4xl mx-auto">
+              <!-- Header -->
+              <header class="mb-8 flex justify-between items-center">
+                <button id="goBackButton" class="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-9 px-4 py-2 bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600">
+                  Go Back
+                </button>
+                <div class="flex items-center">
+                    <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-50">Attendance Calendar</h1>
+                    <span class="ml-3 text-2xl" role="img" aria-label="calendar emoji">📅</span>
+                </div>
+                <button id="darkModeToggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" aria-label="Toggle dark mode">
+                    <div class="relative w-6 h-6">
+                      <!-- Sun icon -->
+                      <svg class="h-6 w-6 text-yellow-500 sun-icon absolute inset-0 transition-transform duration-500 ease-in-out" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                      </svg>
+                      <!-- Moon icon -->
+                      <svg class="h-6 w-6 text-purple-600 moon-icon absolute inset-0 transition-transform duration-500 ease-in-out" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.393A4.5 4.5 0 0118.973 7.828c-.287.03-.578.044-.871.044s-.585-.015-.87-.044m2.801 7.565c-1.348-.125-2.614-.783-3.606-1.776a7.5 7.5 0 01-1.776-3.606m6.746 5.382c-1.42.13-2.859-.444-3.92-1.505a8.966 8.966 0 01-1.505-3.92m-5.871-3.649A14.25 14.25 0 001.252 14.23c-.125 1.348-.125 2.706 0 4.054a15.228 15.228 0 004.148 5.76c.712.56 1.507.97 2.348 1.229a17.2 17.2 0 002.502.261l.07-.001.071.001c.84.004 1.636-.217 2.348-.48a15.228 15.228 0 004.148-5.76c.125-1.348.125-2.706 0-4.054a14.25 14.25 0 00-3.649-5.871z" />
+                      </svg>
+                    </div>
+                </button>
+              </header>
+
+              <!-- Calendar Card -->
+              <div class="rounded-lg border bg-white dark:bg-gray-800 shadow-sm p-6">
+                  <div class="flex justify-between items-center mb-4">
+                      <button id="prevMonth" class="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                          </svg>
+                      </button>
+                      <h3 class="text-xl font-semibold">${getMonthName(calendarMonth)} ${calendarYear}</h3>
+                      <button id="nextMonth" class="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                          </svg>
+                      </button>
+                  </div>
+                  <div class="grid grid-cols-7 gap-2">
+                    ${calendarDaysHtml}
+                  </div>
+                  <!-- Legend -->
+                  <div class="mt-4 flex flex-wrap gap-4">
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-green-100 border-2 border-green-400 rounded mr-2 dark:bg-green-800 dark:border-green-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Present</span>
+                    </div>
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-red-100 border-2 border-red-400 rounded mr-2 dark:bg-red-800 dark:border-red-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Absent</span>
+                    </div>
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-yellow-100 border-2 border-yellow-400 rounded mr-2 dark:bg-yellow-800 dark:border-yellow-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Holiday</span>
+                    </div>
+                    <div class="flex items-center">
+                      <div class="w-4 h-4 bg-amber-100 border-2 border-amber-400 rounded mr-2 dark:bg-amber-800 dark:border-amber-600"></div>
+                      <span class="text-sm text-gray-600 dark:text-gray-400">Late</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+          `;
+      };
+      
+      const renderApp = () => {
+        const root = document.getElementById('root');
+        if (currentPage === 'dashboard') {
+          renderDashboard(root);
+        } else if (currentPage === 'contact') {
+          renderContactPage(root);
+        } else if (currentPage === 'calendar') {
+          renderCalendarPage(root);
+        }
+        attachEventListeners();
+      };
+
+      const attachEventListeners = () => {
+        // Dark mode toggle
+        const darkModeToggle = document.getElementById('darkModeToggle');
+        if (darkModeToggle) {
+          darkModeToggle.onclick = () => {
+            darkMode = !darkMode;
+            document.documentElement.classList.toggle('dark', darkMode);
+          };
+        }
+
+        // Contact TG button
+        const contactTgButton = document.getElementById('contactTgButton');
+        if (contactTgButton) {
+          contactTgButton.onclick = () => {
+            currentPage = 'contact';
+            renderApp();
+          };
+        }
+
+        // View Calendar button
+        const viewCalendarButton = document.getElementById('viewCalendarButton');
+        if (viewCalendarButton) {
+          viewCalendarButton.onclick = () => {
+            currentPage = 'calendar';
+            renderApp();
+          };
+        }
+
+        // Go back button
+        const goBackButton = document.getElementById('goBackButton');
+        if (goBackButton) {
+          goBackButton.onclick = () => {
+            currentPage = 'dashboard';
+            renderApp();
+          };
+        }
+
+        // Calendar navigation buttons
+        const prevMonthButton = document.getElementById('prevMonth');
+        if (prevMonthButton) {
+          prevMonthButton.onclick = () => {
+            calendarMonth--;
+            if (calendarMonth < 0) {
+                calendarMonth = 11;
+                calendarYear--;
+                if (calendarYear < 2020) {
+                    calendarYear = 2020;
+                    calendarMonth = 0;
+                }
+            }
+            renderApp();
+          };
+        }
+
+        const nextMonthButton = document.getElementById('nextMonth');
+        if (nextMonthButton) {
+          nextMonthButton.onclick = () => {
+            calendarMonth++;
+            if (calendarMonth > 11) {
+                calendarMonth = 0;
+                calendarYear++;
+                if (calendarYear > 2025) {
+                    calendarYear = 2025;
+                    calendarMonth = 11;
+                }
+            }
+            renderApp();
+          };
+        }
+
+        // Contact form submission
+        const contactForm = document.getElementById('contactForm');
+        if (contactForm) {
+          contactForm.onsubmit = (event) => {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+            const data = Object.fromEntries(formData.entries());
+            console.log('Form Submitted:', data);
+            alert('Form submitted successfully!');
+            // You can add logic here to send the data to a server
+          };
+        }
+        
+        // Download Report button
+        const downloadReportButton = document.getElementById('downloadReportButton');
+        if (downloadReportButton) {
+          downloadReportButton.onclick = () => {
+            // Check for jsPDF
+            if (typeof window.jspdf === 'undefined') {
+              console.error('jsPDF library not loaded.');
+              return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            let y = 10;
+
+            const addText = (text, x, y) => {
+              doc.text(text, x, y);
+              return y + 10;
+            };
+
+            // Add report header
+            y = addText('Student Attendance Report', 10, y);
+            y = addText('Generated on: ' + new Date().toLocaleDateString(), 10, y);
+            doc.line(10, y, 200, y);
+            y += 10;
+
+            // Add student details
+            y = addText('Student Details:', 10, y);
+            y = addText(`- ${studentName}`, 20, y);
+            y = addText(`- ${studentRollNo}`, 20, y);
+            y += 10;
+
+            // Add attendance stats
+            y = addText('Attendance Summary:', 10, y);
+            y = addText(`- Present: ${attendanceStats.present}`, 20, y);
+            y = addText(`- Absent: ${attendanceStats.absent}`, 20, y);
+            y = addText(`- Late: ${attendanceStats.late}`, 20, y);
+            y = addText(`- Total Classes: ${attendanceStats.totalClasses}`, 20, y);
+            y += 10;
+
+            // Add recent activity (punch times)
+            y = addText('Recent Activity (Punch Times):', 10, y);
+            recentActivity.forEach(activity => {
+                y = addText(`- ${activity.text} (${activity.time})`, 20, y);
+            });
+
+            // Save the PDF
+            doc.save('Attendance_Report.pdf');
+          };
+        }
+      };
+
+      // Initial render and interval for time
+      renderApp();
+      setInterval(() => {
+        currentDate = new Date();
+        if (currentPage === 'dashboard') {
+            renderApp();
+        }
+      }, 1000);
+    });
+  </script>
+
+</body>
+</html>
